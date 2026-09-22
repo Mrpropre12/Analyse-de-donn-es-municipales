@@ -1,20 +1,23 @@
--- 05_cte.sql
--- Niveau 5 : CTE structurées en plusieurs étapes
--- Objectif : identifier les secteurs où la valeur du bâti augmente
--- le plus vite EN COURS DE CYCLE TRIENNAL (2024 vs 2022, même millésime
--- de rôle) -- signal le plus proche d'un "investissement en construction"
--- déclaré (rénovation/agrandissement), par opposition à une hausse liée
--- uniquement au marché immobilier (visible seulement entre deux cycles,
--- ex. 2026 vs 2024).
---
--- NOTE : le matricule (RL0103Ax) n'est pas rempli dans les fichiers
--- 2022/2024 de Saguenay (0% de remplissage). On utilise donc la référence
--- cadastrale (division-section-emplacement, RL0104A/B/C), présente à 100%
--- dans les 3 années, comme identifiant stable d'une même unité foncière
--- dans le temps.
+-- Première version buguée : la référence cadastrale n'est pas unique pour ~1,3% des lots
+-- (plusieurs bâtiments sur un même terrain), ce qui créait de faux appariements et des
+-- baisses de valeur artificielles de centaines de millions $. Corrigé en ne comparant que
+-- les lots à un seul bâtiment dans les deux années.
 
-WITH par_unite AS (
-    -- Étape 1 : valeur bâtiment par unité, pour chaque rôle disponible
+WITH refs_uniques_2022 AS (
+    SELECT reference_cadastrale
+    FROM fait_evaluation
+    WHERE annee_snapshot = '2022' AND reference_cadastrale IS NOT NULL
+    GROUP BY reference_cadastrale
+    HAVING COUNT(*) = 1
+),
+refs_uniques_2024 AS (
+    SELECT reference_cadastrale
+    FROM fait_evaluation
+    WHERE annee_snapshot = '2024' AND reference_cadastrale IS NOT NULL
+    GROUP BY reference_cadastrale
+    HAVING COUNT(*) = 1
+),
+par_unite AS (
     SELECT
         reference_cadastrale,
         id_secteur,
@@ -22,10 +25,10 @@ WITH par_unite AS (
         valeur_batiment
     FROM fait_evaluation
     WHERE valeur_batiment IS NOT NULL
-      AND reference_cadastrale IS NOT NULL
+      AND reference_cadastrale IN (SELECT reference_cadastrale FROM refs_uniques_2022)
+      AND reference_cadastrale IN (SELECT reference_cadastrale FROM refs_uniques_2024)
 ),
 variation_intra_cycle AS (
-    -- Étape 2 : variation 2022 -> 2024 (même cycle triennal) par unité
     SELECT
         a.reference_cadastrale,
         a.id_secteur,
@@ -39,17 +42,15 @@ variation_intra_cycle AS (
         AND b.annee_snapshot = '2024'
 ),
 agrege_secteur AS (
-    -- Étape 3 : agrégation par secteur
     SELECT
         id_secteur,
-        COUNT(*)                                  AS nb_unites_suivies,
+        COUNT(*) AS nb_unites_suivies,
         SUM(CASE WHEN variation > 0 THEN 1 ELSE 0 END) AS nb_unites_en_hausse,
-        ROUND(SUM(variation), 0)                  AS variation_totale,
-        ROUND(AVG(variation), 0)                  AS variation_moyenne
+        ROUND(SUM(variation), 0) AS variation_totale,
+        ROUND(AVG(variation), 0) AS variation_moyenne
     FROM variation_intra_cycle
     GROUP BY id_secteur
 )
--- Étape 4 : résultat final, secteurs classés par dynamisme de construction
 SELECT
     ds.secteur,
     ds.arrondissement,

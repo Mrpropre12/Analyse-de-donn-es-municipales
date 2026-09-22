@@ -21,7 +21,6 @@ d'un "permis" qu'on puisse extraire de cette source.
 ## Sources de données
 
 | Jeu de données | Producteur | Format | Usage |
-|---|---|---|---|
 | [Rôle d'évaluation foncière du Québec](https://www.donneesquebec.ca/recherche/dataset/roles-d-evaluation-fonciere-du-quebec) | MAMH | XML (par municipalité) | Table de faits : valeurs, année de construction, CUBF |
 | [Adresse ponctuelle](https://www.donneesquebec.ca/recherche/dataset/sag_adresse_ponctuelle) | Ville de Saguenay | CSV | Rattachement adresse → secteur/arrondissement |
 | [Limite administrative](https://www.donneesquebec.ca/recherche/dataset/sag_limite_administrative) | Ville de Saguenay | GeoJSON | Polygones pour la carte Power BI |
@@ -32,7 +31,6 @@ Municipalité ciblée : **Saguenay**, code géographique **94068**
 Trois années de rôle foncier ont été utilisées :
 
 | Fichier | Millésime du rôle (RLM02A) | Nb unités d'évaluation |
-|---|---|---|
 | `RL94068_2022.xml` | 2022 | 59 269 |
 | `RL94068_2024.xml` | 2022 (même cycle triennal) | 59 759 |
 | `RL94068_2026.xml` | 2025 (nouveau cycle) | 60 184 |
@@ -63,25 +61,6 @@ commentaires dans le code) :
   Les non-appariées sont en grande majorité des terrains sans adresse
   civique (lots vacants), ce qui est cohérent avec l'objectif du projet.
 
-## Structure du projet
-
-```
-├── data/
-│   ├── raw/            fichiers sources tels que téléchargés (non versionnés, voir .gitignore)
-│   ├── processed/      CSV nettoyés générés par les scripts
-│   └── saguenay_foncier.db   base SQLite finale
-├── src/
-│   ├── extract_role_foncier.py   parsing XML → CSV (streaming, faible mémoire)
-│   ├── extract_adresses.py       normalisation du CSV d'adresses
-│   └── build_database.py         construction du schéma en étoile SQLite
-├── sql/
-│   ├── 01_simple.sql
-│   ├── 02_agregation.sql
-│   ├── 03_jointures.sql
-│   ├── 04_window_functions.sql
-│   └── 05_cte.sql
-└── docs/
-```
 
 ## Reproduire le pipeline
 
@@ -114,5 +93,5 @@ pour le détail et les résultats attendus.
 
 ## Auteur
 
-Jérémie Arno — projet réalisé dans le cadre d'une transition vers un rôle
+Jérémie Arno, projet réalisé dans le cadre d'une transition vers un rôle
 d'analyste de données.
