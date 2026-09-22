@@ -1,3 +1,4 @@
+
 # Analyse comparative des investissements en construction par arrondissement — Ville de Saguenay
 
 Projet portfolio de modélisation SQL et de visualisation Power BI, basé sur les
@@ -89,9 +90,6 @@ pour le détail et les résultats attendus.
 
 ## Power BI
 
-*(à venir — Étape 4 du projet)*
 
-## Auteur
 
-Jérémie Arno, projet réalisé dans le cadre d'une transition vers un rôle
-d'analyste de données.
+
