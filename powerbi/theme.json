@@ -1,0 +1,32 @@
+{
+  "name": "Saguenay foncier",
+  "dataColors": ["#1F4E79", "#2A9D8F", "#E9A23B", "#A0A4A8", "#7FA7C9", "#C8553D"],
+  "background": "#FFFFFF",
+  "foreground": "#1F2933",
+  "tableAccent": "#1F4E79",
+  "good": "#2A9D8F",
+  "bad": "#C8553D",
+  "neutral": "#A0A4A8",
+  "maximum": "#1F4E79",
+  "center": "#7FA7C9",
+  "minimum": "#E8EEF4",
+  "textClasses": {
+    "title": { "fontFace": "Segoe UI Semibold", "fontSize": 14, "color": "#1F2933" },
+    "header": { "fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#1F2933" },
+    "label": { "fontFace": "Segoe UI", "fontSize": 10, "color": "#52606D" },
+    "callout": { "fontFace": "Segoe UI Semibold", "fontSize": 26, "color": "#1F4E79" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "show": true, "color": { "solid": { "color": "#FFFFFF" } } }],
+        "border": [{ "show": false }]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#F5F7FA" } }, "transparency": 0 }]
+      }
+    }
+  }
+}

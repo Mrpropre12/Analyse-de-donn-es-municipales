@@ -1,0 +1,56 @@
+// Mesures du rapport, à créer dans la table _Mesures.
+// Pour chacune : clic droit sur _Mesures > Nouvelle mesure, puis coller le bloc.
+
+// ---------- Rôle d'évaluation (table fait_evaluation) ----------
+
+Nb unités = COUNTROWS ( fait_evaluation )
+
+Valeur totale = SUM ( fait_evaluation[valeur_totale] )
+
+Valeur bâtie moyenne = AVERAGE ( fait_evaluation[valeur_batiment] )
+
+// Part des unités qu'on n'a pas pu rattacher à un secteur (id 0).
+Part non localisée =
+DIVIDE (
+    CALCULATE ( [Nb unités], dim_secteur[id_secteur] = 0 ),
+    CALCULATE ( [Nb unités], REMOVEFILTERS ( dim_secteur ) )
+)
+
+// Évolution de la valeur totale par rapport au fichier précédent.
+// Attention : entre 2024 et 2026, la hausse vient surtout du nouveau rôle
+// triennal (réévaluation générale), pas d'investissements.
+Croissance entre rôles =
+VAR annee = MAX ( fait_evaluation[annee_snapshot] )
+VAR precedente =
+    CALCULATE (
+        MAX ( fait_evaluation[annee_snapshot] ),
+        REMOVEFILTERS ( fait_evaluation[annee_snapshot] ),
+        fait_evaluation[annee_snapshot] < annee
+    )
+VAR valeur_annee =
+    CALCULATE ( [Valeur totale], fait_evaluation[annee_snapshot] = annee )
+VAR valeur_precedente =
+    CALCULATE (
+        [Valeur totale],
+        REMOVEFILTERS ( fait_evaluation[annee_snapshot] ),
+        fait_evaluation[annee_snapshot] = precedente
+    )
+RETURN
+    IF ( NOT ISBLANK ( precedente ), DIVIDE ( valeur_annee - valeur_precedente, valeur_precedente ) )
+
+// ---------- Rénovations 2022 → 2024 (table variation_2022_2024) ----------
+
+Nb terrains suivis = COUNTROWS ( variation_2022_2024 )
+
+Nb terrains en hausse =
+CALCULATE ( [Nb terrains suivis], variation_2022_2024[en_hausse] = 1 )
+
+% terrains en hausse = DIVIDE ( [Nb terrains en hausse], [Nb terrains suivis] )
+
+// La médiane représente la rénovation typique. La moyenne est tirée vers
+// le haut par quelques gros projets commerciaux.
+Hausse médiane (terrains en hausse) =
+CALCULATE ( MEDIAN ( variation_2022_2024[variation] ), variation_2022_2024[en_hausse] = 1 )
+
+Hausse moyenne (terrains en hausse) =
+CALCULATE ( AVERAGE ( variation_2022_2024[variation] ), variation_2022_2024[en_hausse] = 1 )
