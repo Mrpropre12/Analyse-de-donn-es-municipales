@@ -1,0 +1,216 @@
+createOrReplace
+
+	expression DossierDonnees = "C:\chemin\vers\Analyse-de-donn-es-municipales\powerbi\data\" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+
+	table fait_evaluation
+		column annee_snapshot
+			dataType: int64
+			summarizeBy: none
+			sourceColumn: annee_snapshot
+
+		column annee_role
+			dataType: int64
+			summarizeBy: none
+			sourceColumn: annee_role
+
+		column id_secteur
+			dataType: int64
+			summarizeBy: none
+			sourceColumn: id_secteur
+
+		column cubf
+			dataType: string
+			summarizeBy: none
+			sourceColumn: cubf
+
+		column annee_construction
+			dataType: int64
+			summarizeBy: none
+			sourceColumn: annee_construction
+
+		column superficie_terrain
+			dataType: int64
+			summarizeBy: sum
+			sourceColumn: superficie_terrain
+
+		column superficie_batiment
+			dataType: int64
+			summarizeBy: sum
+			sourceColumn: superficie_batiment
+
+		column valeur_terrain
+			dataType: int64
+			summarizeBy: sum
+			sourceColumn: valeur_terrain
+
+		column valeur_batiment
+			dataType: int64
+			summarizeBy: sum
+			sourceColumn: valeur_batiment
+
+		column valeur_totale
+			dataType: int64
+			summarizeBy: sum
+			sourceColumn: valeur_totale
+
+		partition fait_evaluation = m
+			mode: import
+			source =
+					let
+					    Source = Csv.Document(File.Contents(DossierDonnees & "fait_evaluation.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					    Types = Table.TransformColumnTypes(Entetes, {{"annee_snapshot", Int64.Type}, {"annee_role", Int64.Type}, {"id_secteur", Int64.Type}, {"cubf", type text}, {"annee_construction", Int64.Type}, {"superficie_terrain", Int64.Type}, {"superficie_batiment", Int64.Type}, {"valeur_terrain", Int64.Type}, {"valeur_batiment", Int64.Type}, {"valeur_totale", Int64.Type}})
+					in
+					    Types
+
+	table variation_2022_2024
+		column reference_cadastrale
+			dataType: string
+			summarizeBy: none
+			sourceColumn: reference_cadastrale
+
+		column id_secteur
+			dataType: int64
+			summarizeBy: none
+			sourceColumn: id_secteur
+
+		column cubf
+			dataType: string
+			summarizeBy: none
+			sourceColumn: cubf
+
+		column valeur_2022
+			dataType: int64
+			summarizeBy: sum
+			sourceColumn: valeur_2022
+
+		column valeur_2024
+			dataType: int64
+			summarizeBy: sum
+			sourceColumn: valeur_2024
+
+		column variation
+			dataType: int64
+			summarizeBy: sum
+			sourceColumn: variation
+
+		column en_hausse
+			dataType: int64
+			summarizeBy: sum
+			sourceColumn: en_hausse
+
+		partition variation_2022_2024 = m
+			mode: import
+			source =
+					let
+					    Source = Csv.Document(File.Contents(DossierDonnees & "variation_2022_2024.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					    Types = Table.TransformColumnTypes(Entetes, {{"reference_cadastrale", type text}, {"id_secteur", Int64.Type}, {"cubf", type text}, {"valeur_2022", Int64.Type}, {"valeur_2024", Int64.Type}, {"variation", Int64.Type}, {"en_hausse", Int64.Type}})
+					in
+					    Types
+
+	table dim_secteur
+		column id_secteur
+			dataType: int64
+			summarizeBy: none
+			sourceColumn: id_secteur
+
+		column secteur
+			dataType: string
+			summarizeBy: none
+			sourceColumn: secteur
+			sortByColumn: id_secteur
+
+		column arrondissement
+			dataType: string
+			summarizeBy: none
+			sourceColumn: arrondissement
+
+		partition dim_secteur = m
+			mode: import
+			source =
+					let
+					    Source = Csv.Document(File.Contents(DossierDonnees & "dim_secteur.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					    Types = Table.TransformColumnTypes(Entetes, {{"id_secteur", Int64.Type}, {"secteur", type text}, {"arrondissement", type text}})
+					in
+					    Types
+
+	table dim_usage
+		column cubf
+			dataType: string
+			summarizeBy: none
+			sourceColumn: cubf
+
+		column categorie_usage
+			dataType: string
+			summarizeBy: none
+			sourceColumn: categorie_usage
+
+		partition dim_usage = m
+			mode: import
+			source =
+					let
+					    Source = Csv.Document(File.Contents(DossierDonnees & "dim_usage.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					    Entetes = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					    Types = Table.TransformColumnTypes(Entetes, {{"cubf", type text}, {"categorie_usage", type text}})
+					in
+					    Types
+
+	table _Mesures
+		measure 'Nb unités' = COUNTROWS ( fait_evaluation )
+			formatString: #,0
+
+		measure 'Valeur totale' = SUM ( fait_evaluation[valeur_totale] )
+			formatString: #,0 $
+
+		measure 'Valeur bâtie moyenne' = AVERAGE ( fait_evaluation[valeur_batiment] )
+			formatString: #,0 $
+
+		measure 'Part non localisée' = DIVIDE ( CALCULATE ( [Nb unités], dim_secteur[id_secteur] = 0 ), CALCULATE ( [Nb unités], REMOVEFILTERS ( dim_secteur ) ) )
+			formatString: 0.0 %
+
+		measure 'Croissance entre rôles' = VAR annee = MAX ( fait_evaluation[annee_snapshot] ) VAR precedente = CALCULATE ( MAX ( fait_evaluation[annee_snapshot] ), REMOVEFILTERS ( fait_evaluation[annee_snapshot] ), fait_evaluation[annee_snapshot] < annee ) VAR valeur_annee = CALCULATE ( [Valeur totale], fait_evaluation[annee_snapshot] = annee ) VAR valeur_precedente = CALCULATE ( [Valeur totale], REMOVEFILTERS ( fait_evaluation[annee_snapshot] ), fait_evaluation[annee_snapshot] = precedente ) RETURN IF ( NOT ISBLANK ( precedente ), DIVIDE ( valeur_annee - valeur_precedente, valeur_precedente ) )
+			formatString: 0.0 %
+
+		measure 'Nb terrains suivis' = COUNTROWS ( variation_2022_2024 )
+			formatString: #,0
+
+		measure 'Nb terrains en hausse' = CALCULATE ( [Nb terrains suivis], variation_2022_2024[en_hausse] = 1 )
+			formatString: #,0
+
+		measure '% terrains en hausse' = DIVIDE ( [Nb terrains en hausse], [Nb terrains suivis] )
+			formatString: 0.0 %
+
+		measure 'Hausse médiane (terrains en hausse)' = CALCULATE ( MEDIAN ( variation_2022_2024[variation] ), variation_2022_2024[en_hausse] = 1 )
+			formatString: #,0 $
+
+		measure 'Hausse moyenne (terrains en hausse)' = CALCULATE ( AVERAGE ( variation_2022_2024[variation] ), variation_2022_2024[en_hausse] = 1 )
+			formatString: #,0 $
+
+		column Colonne
+			dataType: int64
+			isHidden
+			summarizeBy: none
+			sourceColumn: Colonne
+
+		partition _Mesures = m
+			mode: import
+			source =
+					#table(type table [Colonne = Int64.Type], {})
+
+	relationship fait_evaluation_id_secteur
+		fromColumn: fait_evaluation.id_secteur
+		toColumn: dim_secteur.id_secteur
+
+	relationship fait_evaluation_cubf
+		fromColumn: fait_evaluation.cubf
+		toColumn: dim_usage.cubf
+
+	relationship variation_2022_2024_id_secteur
+		fromColumn: variation_2022_2024.id_secteur
+		toColumn: dim_secteur.id_secteur
+
+	relationship variation_2022_2024_cubf
+		fromColumn: variation_2022_2024.cubf
+		toColumn: dim_usage.cubf

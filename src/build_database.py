@@ -1,16 +1,21 @@
 """
 build_database.py
 
-Construit la base SQLite du projet à partir des fichiers traités
-(data/processed/) : trois rôles fonciers (2022, 2024, 2026) + adresses
-normalisées. Modèle en étoile :
+Construit la base SQLite à partir des fichiers de data/processed/ :
+les trois rôles fonciers (2022, 2024, 2026) et les adresses normalisées.
 
-    dim_arrondissement (id, arrondissement, secteur)
-    dim_usage_cubf     (cubf, categorie)          -- catégorie dérivée du 1er chiffre du CUBF
-    fait_evaluation    (matricule, annee_role, id_arrondissement, cubf,
-                         annee_construction, superficie_terrain, superficie_batiment,
-                         valeur_terrain, valeur_batiment, valeur_totale, valeur_anterieure,
-                         no_civique, nom_voie)
+Modèle en étoile :
+
+    dim_secteur      (id_secteur, secteur, arrondissement)
+    dim_usage_cubf   (cubf, categorie_usage)
+    fait_evaluation  (matricule, reference_cadastrale, annee_snapshot, annee_role,
+                      id_secteur, cubf, annee_construction, superficie_terrain,
+                      superficie_batiment, valeur_terrain, valeur_batiment,
+                      valeur_totale, valeur_anterieure, no_civique, nom_voie)
+
+La catégorie d'usage vient du premier chiffre du code CUBF.
+Pour suivre un terrain d'une année à l'autre, on utilise la référence
+cadastrale : le matricule est vide dans les fichiers 2022 et 2024.
 
 Usage :
     python src/build_database.py
@@ -52,14 +57,14 @@ def categorie_cubf(cubf):
     premier = str(cubf)[0]
     mapping = {
         "1": "Résidentiel",
-        "2": "Résidentiel",  # 2xxx demeure dans la grande famille logement/chalet
-        "3": "Agricole",
-        "4": "Forestier",
+        "2": "Industriel",  # 2 et 3 : industries manufacturières
+        "3": "Industriel",
+        "4": "Transports et services publics",
         "5": "Commercial",
-        "6": "Commercial / Services",
-        "7": "Industriel",
-        "8": "Public / Institutionnel",
-        "9": "Autres / Terrains vacants",
+        "6": "Services",
+        "7": "Culture et loisirs",
+        "8": "Agriculture, forêt et ressources",
+        "9": "Terrains vacants et autres",
     }
     return mapping.get(premier, "Autres")
 
