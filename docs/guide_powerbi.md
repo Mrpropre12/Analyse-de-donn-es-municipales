@@ -26,8 +26,18 @@ Si les CSV ou la carte manquent, régénère-les :
 
 1. Installe Power BI Desktop depuis le Microsoft Store.
 2. Ouvre-le et connecte-toi avec ton compte étudiant (en haut à droite).
-3. Active la carte de formes : **Fichier > Options et paramètres > Options > Fonctionnalités en préversion**, coche **Visuel Carte de formes**, puis redémarre Power BI.
+3. La **Carte de formes** est directement dans le volet Visualisations des versions récentes. Si elle n'y est pas, active-la dans **Fichier > Options et paramètres > Options > Fonctionnalités en préversion**.
 4. Enregistre tout de suite le fichier vide sous `powerbi/saguenay_foncier.pbix`.
+
+## Raccourci : créer tout le modèle d'un coup (vue TMDL)
+
+Les sections 2 à 5 peuvent se faire en une minute avec le script `powerbi/modele.tmdl`. Il crée le paramètre `DossierDonnees`, les 4 tables, les relations et les 10 mesures.
+
+1. Ouvre `powerbi/modele.tmdl`. À la ligne 3, remplace `C:\chemin\vers\` par l'emplacement de ton clone du dépôt, en gardant la barre oblique finale. Copie ensuite tout le texte.
+2. Dans Power BI, clique sur l'icône **TMDL** dans la barre de gauche, colle le script, puis clique sur **Appliquer**.
+3. Clique sur **Actualiser maintenant** (ou **Appliquer les modifications**) dans le bandeau jaune pour charger les données.
+
+Tu peux ensuite passer directement à la section 6. Les formats des mesures sont déjà réglés.
 
 ## 2. Le paramètre de dossier
 
@@ -35,7 +45,7 @@ Ce paramètre évite d'écrire le chemin complet dans chaque requête. Sur un au
 
 1. **Accueil > Transformer les données** pour ouvrir Power Query.
 2. **Accueil > Gérer les paramètres > Nouveau paramètre**.
-3. Nom : `DossierDonnees`. Type : **Texte**. Valeur actuelle : le chemin du dossier `data`, avec la barre oblique finale, par exemple `C:\Projets\Analyse-de-donn-es-municipales\powerbi\data\`.
+3. Nom : `DossierDonnees`. Type : **Texte**. Valeur actuelle : le chemin du dossier `data`, avec la barre oblique finale, par exemple `C:\chemin\vers\Analyse-de-donn-es-municipales\powerbi\data\`.
 
 ## 3. Importer les 4 tables
 
